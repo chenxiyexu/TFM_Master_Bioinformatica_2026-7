@@ -1,0 +1,1914 @@
+
+
+
+
+
+
+
+GENERAL STRUCTURE
+Results/
+└── Alpha_diversity/
+    │
+    ├── Tables/
+    │   ├── alpha_descriptive_statistics.tsv
+    │   ├── alpha_effect_sizes_by_study.tsv
+    │   └── alpha_meta_analysis_results.tsv
+    │
+    ├── Forest_plots/
+    │   ├── shannon_ASV_forest.png
+    │   ├── shannon_genus_forest.png
+    │   └── ...
+    │
+    └── RDS/
+        ├── alpha_sample_data.rds
+        ├── alpha_descriptive_statistics.rds
+        ├── alpha_effect_sizes_by_study.rds
+        ├── alpha_meta_analysis_results.rds
+        └── alpha_meta_analysis_models.rds
+
+
+
+
+
+# 1) Loading the neccesary libraries. 
+```{r}
+##############################################################
+## 0) Loading necessary libraries
+##############################################################
+
+#CRAN packages needed!
+cran_packages <- c(
+  "tidyverse",
+  "data.table",
+  "metafor",
+  "ggplot2")
+
+##############################################################
+## 1) Check and install CRAN packages
+##############################################################
+missing_cran <- cran_packages[
+  !cran_packages %in% rownames(installed.packages())]
+
+if (length(missing_cran) > 0) {
+  install.packages(
+    missing_cran,
+    dependencies = TRUE)
+
+} else {
+  cat("All required CRAN packages are already installed.\n")}
+
+##############################################################
+## 2) Load all packages
+##############################################################
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(data.table)
+  library(metafor)
+  library(ggplot2)
+})
+
+cat("All required packages were installed/loaded successfully!\n")
+```
+
+
+
+# 2) Setting up directories.
+```{r}
+##############################################################
+## 1) Setting up directories and files
+##############################################################
+
+# Working directory.
+SCRIPT_DIR <- getwd()
+
+
+##############################################################
+## Define paths to individual studies
+##############################################################
+STUDIES <- list(
+  BQ_Study_1 = file.path(
+    SCRIPT_DIR,
+    "/path/to/BQ_Study_1"
+    ),
+
+  BQ_Study_2 = file.path(
+    SCRIPT_DIR,
+    "/path/to/BQ_Study_1"
+    ),
+
+  BQ_Study_3 = file.path(
+    SCRIPT_DIR,
+    "/path/to/BQ_Study_1"
+    )
+)
+
+##############################################################
+## Define central output directories
+##############################################################
+RESULTS_DIR <- file.path(
+  SCRIPT_DIR,
+  "Metaanalysis_results")
+
+ALPHA_DIR <- file.path(
+  RESULTS_DIR,
+  "Alpha_diversity")
+
+ALPHA_TABLES_DIR <- file.path(
+  ALPHA_DIR,
+  "Tables")
+
+ALPHA_FOREST_DIR <- file.path(
+  ALPHA_DIR,
+  "Forest_plots")
+
+ALPHA_RDS_DIR <- file.path(
+  ALPHA_DIR,
+  "RDS")
+
+BETA_DIR <- file.path(
+  RESULTS_DIR,
+  "Beta_diversity")
+
+DA_DIR <- file.path(
+  RESULTS_DIR,
+  "Differential_abundance")
+
+NETWORKS_DIR <- file.path(
+  RESULTS_DIR,
+  "Networks")
+
+LOGS_DIR <- file.path(
+  SCRIPT_DIR,
+  "Logs")
+
+
+##############################################################
+## Create output directories
+##############################################################
+OUTPUT_DIRS <- c(
+  RESULTS_DIR,
+  ALPHA_DIR,
+  ALPHA_TABLES_DIR,
+  ALPHA_FOREST_DIR,
+  ALPHA_RDS_DIR,
+  BETA_DIR,
+  DA_DIR,
+  NETWORKS_DIR,
+  LOGS_DIR
+)
+
+for (DIR in OUTPUT_DIRS) {
+  dir.create(
+    DIR,
+    recursive = TRUE,
+    showWarnings = FALSE)}
+
+
+##############################################################
+## Validate study directories
+##############################################################
+for (STUDY_NAME in names(STUDIES)) {
+  STUDY_PATH <- STUDIES[[STUDY_NAME]]
+  if (!dir.exists(STUDY_PATH)) {
+
+    stop(
+      "Study directory does not exist: ",
+      STUDY_NAME,
+      " -> ",
+      STUDY_PATH
+    )}}
+
+
+cat("FINISHED 1) Setting up directories and files.\n")
+```
+
+
+
+# 3) Importing data and armonizing.
+```{r}
+##############################################################
+## A: ALPHA DIVERSITY DATA
+##############################################################
+
+
+##############################################################
+## 0) Setting specific alpha diversity directory path
+##############################################################
+STUDIES_ALPHA_DIR <- lapply(
+  STUDIES,
+  function(STUDY_PATH) {
+    file.path(
+      STUDY_PATH,
+      "3_R_Downstream_analysis",
+      "Downstream_results",
+      "tables",
+      "alpha"
+    )})
+
+
+##############################################################
+## 1) Define alpha diversity files to import
+##############################################################
+ALPHA_FILES <- c(
+  "alpha_berger_parker.tsv",
+  "alpha_chao1.tsv",
+  "alpha_faith_PD.tsv",
+  "alpha_fisher.tsv",
+  "alpha_observed_features.tsv",
+  "alpha_robbins.tsv",
+  "alpha_shannon.tsv"
+)
+
+##############################################################
+## 2) Import selected alpha diversity data
+##############################################################
+
+STUDIES_ALPHA_DATA <- lapply(
+  STUDIES_ALPHA_DIR,
+  function(STUDY_DIR) {
+
+    lapply(
+      ALPHA_FILES,
+      function(FILE) {
+
+        DATA <- data.table::fread(
+          file.path(STUDY_DIR, FILE),
+          sep = "\t",
+          header = TRUE,
+          data.table = FALSE
+        )
+
+        DATA %>%
+          dplyr::select(
+            SampleID,
+            sex,
+            dplyr::matches("_(Genus|ASV)$")
+          )
+      }
+    ) |>
+      rlang::set_names(
+        tools::file_path_sans_ext(ALPHA_FILES)
+      )})
+
+cat("Alpha diversity data imported successfully!\n")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+##############################################################
+## B: BETA DIVERSITY DATA
+##############################################################
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+##############################################################
+## C: OTHER TYPES DATA
+##############################################################
+```
+
+
+
+
+# 4) Validating imported data.
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Validating imported data
+##############################################################
+
+##############################################################
+## 1) Check imported alpha diversity data
+##############################################################
+for (STUDY_NAME in names(STUDIES_ALPHA_DATA)) {
+  cat("\n")
+  cat("============================================\n")
+  cat("STUDY:", STUDY_NAME, "\n")
+  cat("============================================\n")
+
+  for (TABLE_NAME in names(STUDIES_ALPHA_DATA[[STUDY_NAME]])) {
+
+    DATA <- STUDIES_ALPHA_DATA[[STUDY_NAME]][[TABLE_NAME]]
+
+    cat("\nTable:", TABLE_NAME, "\n")
+    cat("Dimensions:", nrow(DATA), "samples x", ncol(DATA), "columns\n")
+    cat("Columns:", paste(colnames(DATA), collapse = ", "), "\n")
+  }}
+
+cat("\nAlpha diversity data validation completed!\n")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```
+
+
+
+
+
+# 5) Calculating statistics for each metric. 
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Generating descriptive statistics
+##############################################################
+
+
+##############################################################
+## 1) Define function for descriptive statistics
+##############################################################
+calculate_alpha_descriptives <- function(DATA) {
+  DATA %>%
+    dplyr::group_by(
+      sex,
+      .data$Metric,
+      .data$Resolution
+    ) %>%
+    dplyr::summarise(
+      n = sum(!is.na(Value)),
+      Mean = mean(Value, na.rm = TRUE),
+      SD = sd(Value, na.rm = TRUE),
+      SE = SD / sqrt(n),
+      Median = median(Value, na.rm = TRUE),
+      Q1 = quantile(
+        Value,
+        probs = 0.25,
+        na.rm = TRUE
+      ),
+      Q3 = quantile(
+        Value,
+        probs = 0.75,
+        na.rm = TRUE
+      ),
+      Min = min(Value, na.rm = TRUE),
+      Max = max(Value, na.rm = TRUE),
+      .groups = "drop"
+    )}
+
+
+##############################################################
+## 2) Harmonize alpha diversity data into long format
+##############################################################
+ALPHA_SAMPLE_DATA <- purrr::imap(
+  STUDIES_ALPHA_DATA,
+
+  function(STUDY_DATA, STUDY_NAME) {
+    purrr::imap_dfr(
+      STUDY_DATA,
+
+      function(DATA, TABLE_NAME) {
+        DATA %>%
+          tidyr::pivot_longer(
+            cols = dplyr::matches("_(Genus|ASV)$"),
+            names_to = "Resolution",
+            values_to = "Value"
+          ) %>%
+
+          dplyr::mutate(
+            Study = STUDY_NAME,
+            Metric = stringr::str_remove(
+              TABLE_NAME,
+              "^alpha_"
+            ),
+
+            Resolution = stringr::str_remove(
+              Resolution,
+              "^.*_"
+            ),
+
+            sex = stringr::str_to_title(
+              as.character(sex)
+            ),
+
+            Value = as.numeric(Value)
+          )
+      }
+    )
+  }
+) %>%
+  dplyr::bind_rows()
+
+
+##############################################################
+## 3) Standardize sex labels
+##############################################################
+ALPHA_SAMPLE_DATA <- ALPHA_SAMPLE_DATA %>%
+
+  dplyr::mutate(
+    sex = dplyr::case_when(
+      sex %in% c("F", "Female", "Females") ~ "Female",
+      sex %in% c("M", "Male", "Males") ~ "Male",
+      TRUE ~ NA_character_
+    ))
+
+
+##############################################################
+## 4) Generate descriptive statistics by study
+##############################################################
+ALPHA_DESCRIPTIVE_STATISTICS <- ALPHA_SAMPLE_DATA %>%
+  dplyr::group_by(
+    Study,
+    sex,
+    Metric,
+    Resolution
+  ) %>%
+
+  dplyr::summarise(
+
+    n = sum(!is.na(Value)),
+    Mean = mean(Value, na.rm = TRUE),
+    SD = sd(Value, na.rm = TRUE),
+    SE = SD / sqrt(n),
+    Median = median(Value, na.rm = TRUE),
+    Q1 = quantile(
+      Value,
+      probs = 0.25,
+      na.rm = TRUE
+    ),
+    Q3 = quantile(
+      Value,
+      probs = 0.75,
+      na.rm = TRUE
+    ),
+    Min = min(Value, na.rm = TRUE),
+    Max = max(Value, na.rm = TRUE),
+    .groups = "drop")
+
+
+##############################################################
+## 5) Generate overall descriptive statistics
+##############################################################
+ALPHA_DESCRIPTIVE_STATISTICS_OVERALL <- ALPHA_SAMPLE_DATA %>%
+
+  dplyr::group_by(
+    sex,
+    Metric,
+    Resolution
+  ) %>%
+
+  dplyr::summarise(
+
+    n = sum(!is.na(Value)),
+
+    Mean = mean(Value, na.rm = TRUE),
+
+    SD = sd(Value, na.rm = TRUE),
+
+    SE = SD / sqrt(n),
+
+    Median = median(Value, na.rm = TRUE),
+
+    Q1 = quantile(
+      Value,
+      probs = 0.25,
+      na.rm = TRUE
+    ),
+
+    Q3 = quantile(
+      Value,
+      probs = 0.75,
+      na.rm = TRUE
+    ),
+
+    Min = min(Value, na.rm = TRUE),
+
+    Max = max(Value, na.rm = TRUE),
+
+    .groups = "drop"
+  ) %>%
+
+  dplyr::mutate(
+    Study = "Overall"
+  ) %>%
+
+  dplyr::select(
+    Study,
+    dplyr::everything())
+
+
+##############################################################
+## 6) Combine study-specific and overall statistics
+##############################################################
+ALPHA_DESCRIPTIVE_STATISTICS <- dplyr::bind_rows(
+  ALPHA_DESCRIPTIVE_STATISTICS,
+  ALPHA_DESCRIPTIVE_STATISTICS_OVERALL)
+
+
+##############################################################
+## 7) Export descriptive statistics
+##############################################################
+data.table::fwrite(
+  ALPHA_DESCRIPTIVE_STATISTICS,
+  file = file.path(
+    ALPHA_TABLES_DIR,
+    "alpha_descriptive_statistics.tsv"
+  ),
+  sep = "\t")
+
+
+##############################################################
+## 8) Save descriptive statistics as RDS
+##############################################################
+saveRDS(
+  ALPHA_DESCRIPTIVE_STATISTICS,
+  file = file.path(
+    ALPHA_RDS_DIR,
+    "alpha_descriptive_statistics.rds"))
+
+
+##############################################################
+## 9) Save harmonized alpha diversity sample data
+##############################################################
+saveRDS(
+  ALPHA_SAMPLE_DATA,
+  file = file.path(
+    ALPHA_RDS_DIR,
+    "alpha_sample_data.rds"))
+
+
+##############################################################
+## 10) Display descriptive statistics summary
+##############################################################
+
+cat("\n")
+cat("============================================\n")
+cat("ALPHA DIVERSITY DESCRIPTIVE STATISTICS\n")
+cat("============================================\n")
+
+print(ALPHA_DESCRIPTIVE_STATISTICS)
+
+cat("\nDescriptive statistics generated successfully!\n")
+
+
+cat(
+  "Number of studies:",
+  dplyr::n_distinct(ALPHA_SAMPLE_DATA$Study),
+  "\n")
+
+cat(
+  "Number of alpha diversity metrics:",
+  dplyr::n_distinct(ALPHA_SAMPLE_DATA$Metric),
+  "\n")
+
+cat("\nFINISHED 5) Generating descriptive statistics.\n")
+```
+
+
+
+
+# 6) Calculating effect sixes for each study.
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Calculating study-specific effect sizes
+##############################################################
+
+
+##############################################################
+## 1) Prepare descriptive statistics for effect-size calculation
+##############################################################
+ALPHA_EFFECT_SIZE_DATA <- ALPHA_DESCRIPTIVE_STATISTICS %>%
+
+  #Exclude overall descriptive statistics
+  dplyr::filter(
+    Study != "Overall"
+  ) %>%
+
+  #Turn Female and Male statistics into separate columns
+  tidyr::pivot_wider(
+
+    names_from = sex,
+    values_from = c(
+      n,
+      Mean,
+      SD
+    ),
+    names_glue = "{.value}_{sex}")
+
+
+##############################################################
+## 2) Validate group sample sizes and standard deviations
+##############################################################
+
+ALPHA_EFFECT_SIZE_DATA <- ALPHA_EFFECT_SIZE_DATA %>%
+
+  dplyr::mutate(
+
+    Valid_data =
+
+      !is.na(n_Female) &
+      !is.na(n_Male) &
+
+      n_Female >= 2 &
+      n_Male >= 2 &
+
+      !is.na(Mean_Female) &
+      !is.na(Mean_Male) &
+
+      !is.na(SD_Female) &
+      !is.na(SD_Male) &
+
+      is.finite(SD_Female) &
+      is.finite(SD_Male) &
+
+      SD_Female >= 0 &
+      SD_Male >= 0
+  )
+
+
+##############################################################
+## 3) Separate valid and invalid comparisons
+##############################################################
+
+ALPHA_EFFECT_SIZE_EXCLUDED <- ALPHA_EFFECT_SIZE_DATA %>%
+
+  dplyr::filter(
+    !Valid_data
+  )
+
+
+ALPHA_EFFECT_SIZE_DATA <- ALPHA_EFFECT_SIZE_DATA %>%
+
+  dplyr::filter(
+    Valid_data
+  )
+
+
+##############################################################
+## 4) Calculate Hedges' g and sampling variance
+##############################################################
+ALPHA_EFFECT_SIZES_BY_STUDY <- metafor::escalc(
+
+  measure = "SMD",
+
+  m1i = Mean_Female,
+  sd1i = SD_Female,
+  n1i = n_Female,
+
+  m2i = Mean_Male,
+  sd2i = SD_Male,
+  n2i = n_Male,
+
+  data = ALPHA_EFFECT_SIZE_DATA,
+
+  vtype = "UB"
+)
+
+
+##############################################################
+## 5) Calculate standard errors and confidence intervals
+##############################################################
+ALPHA_EFFECT_SIZES_BY_STUDY <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+
+  dplyr::mutate(
+
+    Effect_size = yi,
+
+    Variance = vi,
+
+    SE = sqrt(vi),
+
+    CI_lower = yi - 1.96 * sqrt(vi),
+
+    CI_upper = yi + 1.96 * sqrt(vi),
+
+    Effect_direction = dplyr::case_when(
+
+      yi > 0 ~ "Higher in Female",
+
+      yi < 0 ~ "Higher in Male",
+
+      TRUE ~ "No difference"
+    )
+  ) %>%
+
+  dplyr::select(
+
+    Study,
+    Metric,
+    Resolution,
+
+    n_Female,
+    Mean_Female,
+    SD_Female,
+
+    n_Male,
+    Mean_Male,
+    SD_Male,
+
+    Effect_size,
+    Variance,
+    SE,
+
+    CI_lower,
+    CI_upper,
+
+    Effect_direction,
+
+    yi,
+    vi)
+
+
+##############################################################
+## 6) Remove non-finite effect-size estimates
+##############################################################
+ALPHA_EFFECT_SIZES_BY_STUDY <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+  dplyr::filter(
+    is.finite(yi),
+    is.finite(vi),
+    vi > 0)
+
+
+##############################################################
+## 7) Export study-specific effect sizes
+##############################################################
+data.table::fwrite(
+  ALPHA_EFFECT_SIZES_BY_STUDY,
+  file = file.path(
+    ALPHA_TABLES_DIR,
+    "alpha_effect_sizes_by_study.tsv"
+  ),
+  sep = "\t")
+
+
+##############################################################
+## 8) Save effect sizes as RDS
+##############################################################
+saveRDS(
+  ALPHA_EFFECT_SIZES_BY_STUDY,
+  file = file.path(
+    ALPHA_RDS_DIR,
+    "alpha_effect_sizes_by_study.rds"))
+
+
+##############################################################
+## 9) Display effect-size summary
+##############################################################
+cat("\n")
+cat("============================================\n")
+cat("ALPHA DIVERSITY: STUDY-SPECIFIC EFFECT SIZES\n")
+cat("============================================\n")
+
+print(ALPHA_EFFECT_SIZES_BY_STUDY)
+
+
+##############################################################
+## 10) Display excluded comparisons
+##############################################################
+cat("\nExcluded comparisons:",
+    nrow(ALPHA_EFFECT_SIZE_EXCLUDED),
+    "\n")
+
+
+##############################################################
+## 11) Display final analysis information
+##############################################################
+cat("\nNumber of effect sizes calculated:",
+    nrow(ALPHA_EFFECT_SIZES_BY_STUDY),
+    "\n")
+
+cat("Number of studies:",
+    dplyr::n_distinct(
+      ALPHA_EFFECT_SIZES_BY_STUDY$Study
+    ),
+    "\n")
+
+cat("Number of alpha diversity metrics:",
+    dplyr::n_distinct(
+      ALPHA_EFFECT_SIZES_BY_STUDY$Metric
+    ),
+    "\n")
+
+
+
+cat("\nFINISHED 6) Calculating study-specific effect sizes.\n")
+```
+
+
+
+# 7) Performing random-effects meta-analyses.
+
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Random-effects meta-analysis
+##############################################################
+
+
+##############################################################
+## 1) Define combinations of metrics and resolutions
+##############################################################
+ALPHA_META_GROUPS <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+  dplyr::distinct(
+    Metric,
+    Resolution
+  )
+
+
+##############################################################
+## 2) Initialize meta-analysis model list
+##############################################################
+ALPHA_META_ANALYSIS_MODELS <- list()
+
+
+##############################################################
+## 3) Initialize meta-analysis results list
+##############################################################
+ALPHA_META_ANALYSIS_RESULTS <- list()
+
+
+##############################################################
+## 4) Fit individual random-effects meta-analysis models
+##############################################################
+for (i in seq_len(nrow(ALPHA_META_GROUPS))) {
+
+  CURRENT_METRIC <- ALPHA_META_GROUPS$Metric[i]
+
+  CURRENT_RESOLUTION <- ALPHA_META_GROUPS$Resolution[i]
+
+
+  cat("\n")
+  cat("============================================\n")
+  cat("METRIC:", CURRENT_METRIC, "\n")
+  cat("RESOLUTION:", CURRENT_RESOLUTION, "\n")
+  cat("============================================\n")
+
+
+  ############################################################
+  ## Extract study-specific effect sizes
+  ############################################################
+
+  META_DATA <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+    dplyr::filter(
+      Metric == CURRENT_METRIC,
+      Resolution == CURRENT_RESOLUTION)
+
+
+  ############################################################
+  ## Check number of independent studies
+  ############################################################
+  N_STUDIES <- dplyr::n_distinct(
+    META_DATA$Study)
+
+
+  MODEL_NAME <- paste(
+    CURRENT_METRIC,
+    CURRENT_RESOLUTION,
+    sep = "_")
+
+  MODEL_NAME <- make.names(MODEL_NAME)
+
+
+  ############################################################
+  ## Check for duplicate study contributions
+  ############################################################
+  if (anyDuplicated(META_DATA$Study)) {
+    warning(
+      "Multiple effect sizes detected within a study: ",
+      MODEL_NAME,
+      ". Model not fitted."
+    )
+
+    ALPHA_META_ANALYSIS_RESULTS[[MODEL_NAME]] <- tibble::tibble(
+
+      Metric = CURRENT_METRIC,
+      Resolution = CURRENT_RESOLUTION,
+      k = N_STUDIES,
+      Status = "Duplicate study contributions",
+      Pooled_effect = NA_real_,
+      SE = NA_real_,
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      p_value = NA_real_,
+      Tau2 = NA_real_,
+      Q = NA_real_,
+      Q_p_value = NA_real_,
+      I2 = NA_real_,
+      H2 = NA_real_,
+      PI_lower = NA_real_,
+      PI_upper = NA_real_
+    )
+    next}
+
+
+  ############################################################
+  ## Check minimum number of studies
+  ############################################################
+  if (N_STUDIES < 2) {
+
+    cat("Insufficient studies for random-effects meta-analysis.\n")
+
+    ALPHA_META_ANALYSIS_RESULTS[[MODEL_NAME]] <- tibble::tibble(
+
+      Metric = CURRENT_METRIC,
+      Resolution = CURRENT_RESOLUTION,
+      k = N_STUDIES,
+      Status = "Insufficient studies",
+      Pooled_effect = NA_real_,
+      SE = NA_real_,
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      p_value = NA_real_,
+      Tau2 = NA_real_,
+      Q = NA_real_,
+      Q_p_value = NA_real_,
+      I2 = NA_real_,
+      H2 = NA_real_,
+      PI_lower = NA_real_,
+      PI_upper = NA_real_
+    )
+    next}
+
+
+  ############################################################
+  ## Fit random-effects model using REML
+  ############################################################
+  META_MODEL <- tryCatch(
+    metafor::rma(
+      yi = yi,
+      vi = vi,
+      data = META_DATA,
+      method = "REML",
+      test = "z"
+    ),
+
+    error = function(e) {
+      warning(
+        "Meta-analysis failed for ",
+        MODEL_NAME,
+        ": ",
+        conditionMessage(e)
+      )
+      NULL
+    })
+
+
+  ############################################################
+  ## Check model convergence
+  ############################################################
+  if (is.null(META_MODEL)) {
+
+    ALPHA_META_ANALYSIS_RESULTS[[MODEL_NAME]] <- tibble::tibble(
+      Metric = CURRENT_METRIC,
+      Resolution = CURRENT_RESOLUTION,
+      k = N_STUDIES,
+      Status = "Model fitting failed",
+      Pooled_effect = NA_real_,
+      SE = NA_real_,
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      p_value = NA_real_,
+      Tau2 = NA_real_,
+      Q = NA_real_,
+      Q_p_value = NA_real_,
+      I2 = NA_real_,
+      H2 = NA_real_,
+      PI_lower = NA_real_,
+      PI_upper = NA_real_
+    )
+    next}
+
+
+  ############################################################
+  ## Save fitted model
+  ############################################################
+  ALPHA_META_ANALYSIS_MODELS[[MODEL_NAME]] <- META_MODEL
+
+
+  ############################################################
+  ## Calculate prediction interval
+  ############################################################
+  PREDICTION_INTERVAL <- tryCatch(
+
+    predict(
+      META_MODEL,
+      level = 95
+    ),
+    error = function(e) NULL
+  )
+
+
+  if (is.null(PREDICTION_INTERVAL)) {
+    PI_LOWER <- NA_real_
+    PI_UPPER <- NA_real_
+
+  } else {
+    PI_LOWER <- as.numeric(
+      PREDICTION_INTERVAL$pi.lb
+    )
+    PI_UPPER <- as.numeric(
+      PREDICTION_INTERVAL$pi.ub
+    )}
+
+
+  ############################################################
+  ## Extract meta-analysis results
+  ############################################################
+  ALPHA_META_ANALYSIS_RESULTS[[MODEL_NAME]] <- tibble::tibble(
+    Metric = CURRENT_METRIC,
+    Resolution = CURRENT_RESOLUTION,
+    k = META_MODEL$k,
+    Status = "Successfully fitted",
+    Pooled_effect = as.numeric(
+      META_MODEL$b
+    ),
+
+    SE = META_MODEL$se,
+    CI_lower = META_MODEL$ci.lb,
+    CI_upper = META_MODEL$ci.ub,
+    p_value = META_MODEL$pval,
+    Tau2 = META_MODEL$tau2,
+    Q = META_MODEL$QE,
+    Q_p_value = META_MODEL$QEp,
+    I2 = META_MODEL$I2,
+    H2 = META_MODEL$H2,
+    PI_lower = PI_LOWER,
+    PI_upper = PI_UPPER
+  )
+
+
+  ############################################################
+  ## Display individual model summary
+  ############################################################
+  print(summary(META_MODEL))
+  }
+
+
+##############################################################
+## 5) Combine meta-analysis results
+##############################################################
+ALPHA_META_ANALYSIS_RESULTS <- dplyr::bind_rows(
+  ALPHA_META_ANALYSIS_RESULTS
+)
+
+
+##############################################################
+## 6) Export meta-analysis results
+##############################################################
+data.table::fwrite(
+  ALPHA_META_ANALYSIS_RESULTS,
+  file = file.path(
+    ALPHA_TABLES_DIR,
+    "alpha_meta_analysis_results.tsv"
+  ),
+  sep = "\t"
+)
+
+
+##############################################################
+## 7) Save meta-analysis results as RDS
+##############################################################
+saveRDS(
+  ALPHA_META_ANALYSIS_RESULTS,
+  file = file.path(
+    ALPHA_RDS_DIR,
+    "alpha_meta_analysis_results.rds")
+
+
+##############################################################
+## 8) Save fitted meta-analysis models as RDS
+##############################################################
+saveRDS(
+  ALPHA_META_ANALYSIS_MODELS,
+  file = file.path(
+    ALPHA_RDS_DIR,
+    "alpha_meta_analysis_models.rds"
+  ))
+
+
+##############################################################
+## 9) Display final meta-analysis summary
+##############################################################
+cat("\n")
+cat("============================================\n")
+cat("ALPHA DIVERSITY META-ANALYSIS SUMMARY\n")
+cat("============================================\n")
+
+print(ALPHA_META_ANALYSIS_RESULTS)
+
+
+##############################################################
+## 10) Display number of successfully fitted models
+##############################################################
+
+cat("\nSuccessfully fitted models:",
+    length(ALPHA_META_ANALYSIS_MODELS),
+    "\n")
+
+cat("Total combinations evaluated:",
+    nrow(ALPHA_META_ANALYSIS_RESULTS),
+    "\n")
+
+
+
+cat("\nFINISHED 7) Performing random-effects meta-analyses.\n")
+```
+
+
+
+# 8) Influence diagnostics.
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Influence diagnostics
+##############################################################
+
+
+##############################################################
+## 1) Initialize influence diagnostic objects
+##############################################################
+
+ALPHA_INFLUENCE_RESULTS <- list()
+
+ALPHA_INFLUENCE_MODELS <- list()
+
+
+##############################################################
+## 2) Identify metric and resolution combinations
+##############################################################
+
+ALPHA_META_GROUPS <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+
+  dplyr::distinct(
+    Metric,
+    Resolution
+  ) %>%
+
+  dplyr::mutate(
+
+    MODEL_NAME = make.names(
+      paste(Metric, Resolution, sep = "_")
+    )
+  )
+
+
+##############################################################
+## 3) Iterate through fitted meta-analysis models
+##############################################################
+
+for (MODEL_NAME in names(ALPHA_META_ANALYSIS_MODELS)) {
+
+  META_MODEL <- ALPHA_META_ANALYSIS_MODELS[[MODEL_NAME]]
+
+
+  cat("\n")
+  cat("============================================\n")
+  cat("INFLUENCE DIAGNOSTICS:", MODEL_NAME, "\n")
+  cat("============================================\n")
+
+
+  ############################################################
+  ## Extract metric and taxonomic resolution
+  ############################################################
+
+  GROUP_INFO <- ALPHA_META_GROUPS %>%
+
+    dplyr::filter(
+      MODEL_NAME == .data$MODEL_NAME
+    )
+
+
+  if (nrow(GROUP_INFO) != 1) {
+
+    warning(
+      "Could not identify model group: ",
+      MODEL_NAME
+    )
+
+    next
+  }
+
+
+  CURRENT_METRIC <- GROUP_INFO$Metric
+
+  CURRENT_RESOLUTION <- GROUP_INFO$Resolution
+
+
+  ############################################################
+  ## Extract corresponding study-specific effect sizes
+  ############################################################
+
+  META_DATA <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+
+    dplyr::filter(
+
+      Metric == CURRENT_METRIC,
+
+      Resolution == CURRENT_RESOLUTION
+    )
+
+
+  ############################################################
+  ## Check number of independent studies
+  ############################################################
+
+  N_STUDIES <- dplyr::n_distinct(
+    META_DATA$Study
+  )
+
+
+  if (N_STUDIES < 3) {
+
+    cat(
+      "Influence diagnostics not performed: ",
+      "at least 3 studies are required for this workflow.\n"
+    )
+
+    next
+  }
+
+
+  ############################################################
+  ## 4) Calculate influence diagnostics
+  ############################################################
+
+  INFLUENCE_MODEL <- tryCatch(
+
+    metafor::influence(
+      META_MODEL
+    ),
+
+    error = function(e) {
+
+      warning(
+        "Influence diagnostics failed for ",
+        MODEL_NAME,
+        ": ",
+        conditionMessage(e)
+      )
+
+      NULL
+    }
+  )
+
+
+  if (is.null(INFLUENCE_MODEL)) {
+    next
+  }
+
+
+  ############################################################
+  ## 5) Save influence model
+  ############################################################
+
+  ALPHA_INFLUENCE_MODELS[[MODEL_NAME]] <-
+    INFLUENCE_MODEL
+
+
+  ############################################################
+  ## 6) Extract diagnostic statistics
+  ############################################################
+
+  INFLUENCE_DATA <- as.data.frame(
+    INFLUENCE_MODEL$inf
+  )
+
+
+  ############################################################
+  ## 7) Add study identification
+  ############################################################
+
+  INFLUENCE_DATA$Study <- META_DATA$Study
+
+
+  ############################################################
+  ## 8) Add metric and resolution information
+  ############################################################
+
+  INFLUENCE_DATA <- INFLUENCE_DATA %>%
+
+    dplyr::mutate(
+
+      Metric = CURRENT_METRIC,
+
+      Resolution = CURRENT_RESOLUTION,
+
+      .before = 1
+    )
+
+
+  ############################################################
+  ## 9) Store influence diagnostic results
+  ############################################################
+
+  ALPHA_INFLUENCE_RESULTS[[MODEL_NAME]] <-
+    INFLUENCE_DATA
+
+
+  ############################################################
+  ## 10) Display diagnostic results
+  ############################################################
+
+  print(INFLUENCE_DATA)
+
+  cat(
+    "\nInfluence diagnostics completed for:",
+    MODEL_NAME,
+    "\n"
+  )
+
+}
+
+
+##############################################################
+## 11) Combine influence diagnostic results
+##############################################################
+
+ALPHA_INFLUENCE_RESULTS <- dplyr::bind_rows(
+
+  ALPHA_INFLUENCE_RESULTS
+)
+
+
+##############################################################
+## 12) Export influence diagnostic results
+##############################################################
+
+data.table::fwrite(
+
+  ALPHA_INFLUENCE_RESULTS,
+
+  file = file.path(
+
+    ALPHA_TABLES_DIR,
+
+    "alpha_influence_diagnostics.tsv"
+  ),
+
+  sep = "\t"
+)
+
+
+##############################################################
+## 13) Save influence diagnostic objects
+##############################################################
+
+saveRDS(
+
+  list(
+
+    influence_results = ALPHA_INFLUENCE_RESULTS,
+
+    influence_models = ALPHA_INFLUENCE_MODELS
+
+  ),
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_influence_diagnostics.rds"
+  )
+)
+
+
+##############################################################
+## 14) Display final summary
+##############################################################
+
+cat("\n")
+cat("============================================\n")
+cat("INFLUENCE DIAGNOSTICS SUMMARY\n")
+cat("============================================\n")
+
+cat(
+  "\nNumber of models evaluated:",
+  length(ALPHA_INFLUENCE_MODELS),
+  "\n"
+)
+
+cat(
+  "Number of diagnostic observations:",
+  nrow(ALPHA_INFLUENCE_RESULTS),
+  "\n"
+)
+
+cat("\nFINISHED 8) Influence diagnostics.\n")
+```
+
+
+# 9) Creating forest plots.
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Generating forest plots
+##############################################################
+
+
+##############################################################
+## 1) Identify available meta-analysis combinations
+##############################################################
+
+ALPHA_FOREST_GROUPS <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+
+  dplyr::distinct(
+    Metric,
+    Resolution
+  ) %>%
+
+  dplyr::mutate(
+
+    MODEL_NAME = make.names(
+      paste(Metric, Resolution, sep = "_")
+    )
+  )
+
+
+##############################################################
+## 2) Initialize forest plot summary
+##############################################################
+
+ALPHA_FOREST_PLOT_RESULTS <- list()
+
+
+##############################################################
+## 3) Iterate through fitted meta-analysis models
+##############################################################
+
+for (MODEL_NAME in names(ALPHA_META_ANALYSIS_MODELS)) {
+
+  META_MODEL <- ALPHA_META_ANALYSIS_MODELS[[MODEL_NAME]]
+
+
+  cat("\n")
+  cat("============================================\n")
+  cat("GENERATING FOREST PLOT:", MODEL_NAME, "\n")
+  cat("============================================\n")
+
+
+  ############################################################
+  ## Extract metric and taxonomic resolution
+  ############################################################
+
+  GROUP_INFO <- ALPHA_FOREST_GROUPS %>%
+
+    dplyr::filter(
+      .data$MODEL_NAME == MODEL_NAME
+    )
+
+
+  if (nrow(GROUP_INFO) != 1) {
+
+    warning(
+      "Could not identify model group: ",
+      MODEL_NAME
+    )
+
+    next
+  }
+
+
+  CURRENT_METRIC <- GROUP_INFO$Metric
+
+  CURRENT_RESOLUTION <- GROUP_INFO$Resolution
+
+
+  ############################################################
+  ## Extract corresponding study-specific effect sizes
+  ############################################################
+
+  META_DATA <- ALPHA_EFFECT_SIZES_BY_STUDY %>%
+
+    dplyr::filter(
+
+      Metric == CURRENT_METRIC,
+
+      Resolution == CURRENT_RESOLUTION
+    ) %>%
+
+    dplyr::arrange(
+      Study
+    )
+
+
+  ############################################################
+  ## Define forest plot output filename
+  ############################################################
+
+  FOREST_FILENAME <- paste0(
+
+    CURRENT_METRIC,
+
+    "_",
+
+    CURRENT_RESOLUTION,
+
+    "_forest.png"
+  )
+
+
+  FOREST_FILE <- file.path(
+
+    ALPHA_FOREST_DIR,
+
+    FOREST_FILENAME
+  )
+
+
+  ############################################################
+  ## 4) Generate forest plot
+  ############################################################
+
+  grDevices::png(
+
+    filename = FOREST_FILE,
+
+    width = 3000,
+
+    height = 2200,
+
+    res = 300
+  )
+
+
+  tryCatch({
+
+    metafor::forest(
+
+      META_MODEL,
+
+      slab = META_DATA$Study,
+
+      xlab = "Hedges' g (Female - Male)",
+
+      refline = 0,
+
+      addfit = TRUE,
+
+      addpred = META_MODEL$k >= 3,
+
+      predstyle = "line",
+
+      showweights = TRUE,
+
+      annotate = TRUE,
+
+      header = c(
+        "Study",
+        "Hedges' g [95% CI]"
+      ),
+
+      main = paste(
+
+        "Alpha diversity:",
+
+        CURRENT_METRIC,
+
+        "-",
+
+        CURRENT_RESOLUTION
+      ),
+
+      cex = 0.9,
+
+      cex.axis = 0.9,
+
+      cex.lab = 1,
+
+      col = "black",
+
+      border = "black",
+
+      pch = 15,
+
+      psize = 1,
+
+      lwd = 1.5
+
+    )
+
+
+    ##########################################################
+    ## Add direction labels
+    ##########################################################
+
+    mtext(
+
+      "Higher diversity in Male",
+
+      side = 1,
+
+      line = 4,
+
+      adj = 0.05,
+
+      cex = 0.8
+    )
+
+    mtext(
+
+      "Higher diversity in Female",
+
+      side = 1,
+
+      line = 4,
+
+      adj = 0.95,
+
+      cex = 0.8
+    )
+
+
+  }, error = function(e) {
+
+    warning(
+
+      "Forest plot generation failed for ",
+
+      MODEL_NAME,
+
+      ": ",
+
+      conditionMessage(e)
+    )
+
+  }, finally = {
+
+    grDevices::dev.off()
+
+  })
+
+
+  ############################################################
+  ## 5) Record forest plot information
+  ############################################################
+
+  ALPHA_FOREST_PLOT_RESULTS[[MODEL_NAME]] <- tibble::tibble(
+
+    Metric = CURRENT_METRIC,
+
+    Resolution = CURRENT_RESOLUTION,
+
+    Number_of_studies = META_MODEL$k,
+
+    Forest_plot = FOREST_FILENAME,
+
+    Output_path = FOREST_FILE
+
+  )
+
+
+  cat(
+    "Forest plot saved:",
+    FOREST_FILENAME,
+    "\n"
+  )
+
+}
+
+
+##############################################################
+## 6) Combine forest plot information
+##############################################################
+
+ALPHA_FOREST_PLOT_RESULTS <- dplyr::bind_rows(
+
+  ALPHA_FOREST_PLOT_RESULTS
+)
+
+
+##############################################################
+## 7) Display forest plot summary
+##############################################################
+
+cat("\n")
+cat("============================================\n")
+cat("FOREST PLOT GENERATION SUMMARY\n")
+cat("============================================\n")
+
+print(ALPHA_FOREST_PLOT_RESULTS)
+
+
+##############################################################
+## 8) Display number of generated forest plots
+##############################################################
+cat(
+  "\nNumber of forest plots generated:",
+  nrow(ALPHA_FOREST_PLOT_RESULTS),
+  "\n")
+
+
+
+cat("\nFINISHED 9) Generating forest plots.\n")
+```
+
+
+
+
+# 10) Saving final analysis objects.
+```{r}
+##############################################################
+## A) ALPHA DIVERSITY: Saving final analysis objects
+##############################################################
+
+
+##############################################################
+## 1) Save complete alpha-diversity analysis dataset
+##############################################################
+
+saveRDS(
+
+  ALPHA_SAMPLE_DATA,
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_sample_data.rds"
+  )
+)
+
+
+##############################################################
+## 2) Save descriptive statistics
+##############################################################
+
+saveRDS(
+
+  ALPHA_DESCRIPTIVE_STATISTICS,
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_descriptive_statistics.rds"
+  )
+)
+
+
+##############################################################
+## 3) Save study-specific effect sizes
+##############################################################
+
+saveRDS(
+
+  ALPHA_EFFECT_SIZES_BY_STUDY,
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_effect_sizes_by_study.rds"
+  )
+)
+
+
+##############################################################
+## 4) Save meta-analysis results
+##############################################################
+
+saveRDS(
+
+  ALPHA_META_ANALYSIS_RESULTS,
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_meta_analysis_results.rds"
+  )
+)
+
+
+##############################################################
+## 5) Save fitted meta-analysis models
+##############################################################
+
+saveRDS(
+
+  ALPHA_META_ANALYSIS_MODELS,
+
+  file = file.path(
+
+    ALPHA_RDS_DIR,
+
+    "alpha_meta_analysis_models.rds"
+  )
+)
+
+
+##############################################################
+## 6) Display saved objects
+##############################################################
+cat("\n")
+cat("============================================\n")
+cat("ALPHA DIVERSITY: SAVED RDS OBJECTS\n")
+cat("============================================\n")
+
+RDS_FILES <- list.files(
+
+  ALPHA_RDS_DIR,
+
+  pattern = "\\.rds$",
+
+  full.names = TRUE
+)
+
+print(basename(RDS_FILES))
+
+
+
+cat("\nFINISHED 10) Saving final analysis objects.\n")
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
